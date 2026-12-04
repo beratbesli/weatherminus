@@ -140,3 +140,35 @@ class TestGeocodingAndAPI:
         assert "Marine Waves: 2.4m (Period: 8.5s)" in card
         assert "Coordinates:" not in card
         assert "Map Link:" not in card
+
+
+class TestApiKeyRedaction:
+    def test_handle_http_errors_redacts_url_appid(self):
+        from weatherminus import handle_http_errors
+
+        mock_response = MagicMock()
+        mock_response.status_code = 500
+        mock_response.url = "https://api.openweathermap.org/data/2.5/weather?lat=1&lon=2&appid=SECRET123"
+
+        with pytest.raises(requests.HTTPError) as exc_info:
+            handle_http_errors(mock_response)
+
+        assert "SECRET123" not in str(exc_info.value)
+        assert "HTTP 500" in str(exc_info.value)
+
+    @patch("weatherminus.geocode_city")
+    @patch("weatherminus.load_configuration", return_value=("SECRET123", 41.67, 26.56))
+    def test_main_redacts_api_key_from_request_exception(self, _mock_cfg, mock_geocode, capsys, monkeypatch):
+        import sys
+        from weatherminus import main
+
+        mock_geocode.side_effect = requests.RequestException(
+            "Max retries exceeded with url: /geo/1.0/direct?q=Edirne&appid=SECRET123"
+        )
+        monkeypatch.setattr(sys, "argv", ["weatherminus.py", "--city", "Edirne"])
+
+        exit_code = main()
+        captured = capsys.readouterr()
+        assert exit_code == 1
+        assert "SECRET123" not in captured.out
+        assert "REDACTED" in captured.out

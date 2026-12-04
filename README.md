@@ -27,8 +27,7 @@ weatherminus/
 │   │   ├── core/            # Spatial engine, Geo-cache, Configuration
 │   │   └── services/        # Weather, Marine (Open-Meteo), Geocoding
 │   ├── tests/               # Backend unit & integration test suite
-│   ├── Dockerfile
-│   └── requirements.txt
+│   └── Dockerfile
 ├── frontend/                 # React + TypeScript + Three.js Web App
 │   ├── src/
 │   │   ├── components/      # EarthGlobe 3D, WeatherCard, OceanCard, SearchBar
@@ -39,7 +38,7 @@ weatherminus/
 ├── tests/                    # Core CLI test suite
 ├── weatherminus.py           # Standalone Python CLI application
 ├── docker-compose.yml        # Unified multi-container orchestration
-└── requirements.txt
+└── pyproject.toml
 ```
 
 ---
