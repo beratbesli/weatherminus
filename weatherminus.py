@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 from typing import Any
 import requests
@@ -97,6 +98,14 @@ def get_location_from_ip() -> tuple[float, float, str]:
     raise RuntimeError("Failed to retrieve location from IP service.")
 
 
+def redact_api_key(message: str, api_key: str | None = None) -> str:
+    """Mask OpenWeather appid query parameters and explicit API keys in error output."""
+    redacted = re.sub(r"([?&]appid=)[^&\s'\"]+", r"\1REDACTED", message, flags=re.IGNORECASE)
+    if api_key:
+        redacted = redacted.replace(api_key, "REDACTED")
+    return redacted
+
+
 def handle_http_errors(response: requests.Response) -> None:
     if response.status_code == 401:
         raise ValueError("Invalid OpenWeather API Key (401 Unauthorized). Please check your key in .env.")
@@ -104,7 +113,11 @@ def handle_http_errors(response: requests.Response) -> None:
         raise ValueError("Location not found on weather service (404).")
     if response.status_code == 429:
         raise ValueError("OpenWeather API rate limit exceeded (429). Please try again later.")
-    response.raise_for_status()
+    if response.status_code >= 400:
+        raise requests.HTTPError(
+            f"OpenWeather API request failed with HTTP {response.status_code}.",
+            response=response,
+        )
 
 
 def get_weather(
@@ -367,10 +380,10 @@ def main() -> int:
         print("\nError: Network request timed out. Please check your internet connection.")
         return 1
     except requests.RequestException as err:
-        print(f"\nWeather API request failed: {err}")
+        print(f"\nWeather API request failed: {redact_api_key(str(err), api_key)}")
         return 1
     except Exception as err:
-        print(f"\nUnexpected error occurred: {err}")
+        print(f"\nUnexpected error occurred: {redact_api_key(str(err), api_key)}")
         return 1
 
 
